@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en" data-palette="sunlit">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 Vision Board</title>
+  <meta name="description" content="An interactive 2027 vision board featuring five personal themes, draggable Polaroid prints, flip-card reflections, and one-click exports for social posts, phone wallpapers, LinkedIn banners, and offline HTML." />
+  <meta property="og:title" content="2027 Vision Board" />
+  <meta property="og:description" content="Drag, flip, customize, and export a sunlit 2027 vision board." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,300&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+  <div class="sunlight-wash" aria-hidden="true"></div>
+
+  <div class="page-shell">
+    <!-- Editorial Masthead -->
+    <header class="masthead">
+      <p class="eyebrow">VISION BOARD</p>
+      <h1
+        id="board-title"
+        class="board-title"
+        contenteditable="true"
+        spellcheck="false"
+        aria-label="Vision board title"
+        title="Click to edit title"
+      >2027</h1>
+      <p
+        id="board-subtitle"
+        class="board-subtitle"
+        contenteditable="true"
+        spellcheck="false"
+        aria-label="Vision board subtitle"
+        title="Click to edit subtitle"
+      >Five quiet moments I want to be standing in by the end of the year.</p>
+    </header>
+
+    <!-- Floating Compact Toolbar -->
+    <nav class="toolbar-wrap" aria-label="Vision board controls">
+      <div class="toolbar">
+        <!-- View mode switch -->
+        <div class="segmented" role="group" aria-label="Layout view">
+          <button type="button" class="seg-btn is-active" data-view="board" aria-pressed="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="8" height="9" rx="1.5" transform="rotate(-4 7 8.5)"></rect>
+              <rect x="13" y="10" width="8" height="9" rx="1.5" transform="rotate(5 17 14.5)"></rect>
+            </svg>
+            <span>Board</span>
+          </button>
+          <button type="button" class="seg-btn" data-view="grid" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.2"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.2"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.2"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.2"></rect>
+            </svg>
+            <span>Grid</span>
+          </button>
+        </div>
+
+        <span class="toolbar-divider" aria-hidden="true"></span>
+
+        <!-- Palette dots -->
+        <div class="palette-picker" role="group" aria-label="Color mood">
+          <button type="button" class="palette-dot is-active" data-palette="sunlit" title="Sunlit Earth" aria-label="Sunlit Earth palette" aria-pressed="true">
+            <span class="dot-fill dot-sunlit"></span>
+          </button>
+          <button type="button" class="palette-dot" data-palette="neutral" title="Warm Neutrals" aria-label="Warm Neutrals palette" aria-pressed="false">
+            <span class="dot-fill dot-neutral"></span>
+          </button>
+          <button type="button" class="palette-dot" data-palette="blush" title="Blush Polaroid" aria-label="Blush Polaroid palette" aria-pressed="false">
+            <span class="dot-fill dot-blush"></span>
+          </button>
+        </div>
+
+        <span class="toolbar-divider" aria-hidden="true"></span>
+
+        <!-- Caption visibility -->
+        <button type="button" id="caption-toggle" class="tool-btn" title="Cycle caption style (Always, Hover, Image-only)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16"></path>
+            <path d="M4 12h12"></path>
+            <path d="M4 17h8"></path>
+          </svg>
+          <span id="caption-mode-label">Captions</span>
+        </button>
+
+        <!-- Add piece -->
+        <button type="button" id="add-card-btn" class="tool-btn" title="Add your own photo or note">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14"></path>
+            <path d="M5 12h14"></path>
+          </svg>
+          <span>Add</span>
+        </button>
+
+        <!-- Reset layout -->
+        <button type="button" id="reset-layout-btn" class="tool-btn icon-only" title="Reset card positions and tilts" aria-label="Reset layout">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+
+        <!-- Export menu -->
+        <div class="export-menu-wrap">
+          <button type="button" id="export-btn" class="tool-btn is-primary" aria-haspopup="true" aria-expanded="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <path d="m7 10 5 5 5-5"></path>
+              <path d="M5 21h14"></path>
+            </svg>
+            <span>Save</span>
+          </button>
+
+          <div id="export-popover" class="export-popover" role="menu" hidden>
+            <p class="popover-heading">Export your board</p>
+            <button type="button" class="popover-item" data-export="social" role="menuitem">
+              <span class="item-title">4:5 Social Post (.png)</span>
+              <span class="item-meta">1080 × 1350 · Instagram &amp; LinkedIn</span>
+            </button>
+            <button type="button" class="popover-item" data-export="wallpaper" role="menuitem">
+              <span class="item-title">Phone Wallpaper (.png)</span>
+              <span class="item-meta">1170 × 2532 · Clock space at top</span>
+            </button>
+            <button type="button" class="popover-item" data-export="banner" role="menuitem">
+              <span class="item-title">LinkedIn Banner (.png)</span>
+              <span class="item-meta">1584 × 396 · Wide header collage</span>
+            </button>
+            <div class="popover-sep"></div>
+            <button type="button" class="popover-item" data-export="html" role="menuitem">
+              <span class="item-title">Single HTML File (.html)</span>
+              <span class="item-meta">All photos embedded · Opens offline</span>
+            </button>
+            <button type="button" class="popover-item" data-export="caption" role="menuitem">
+              <span class="item-title">Copy Social Caption</span>
+              <span class="item-meta">Short post note for sharing</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Interactive Board Stage -->
+    <main class="stage-section">
+      <p id="stage-hint" class="stage-hint">
+        Drag any print to rearrange · Click a print to flip it over for the scene &amp; January step
+      </p>
+
+      <div id="board-viewport" class="board-viewport is-board-mode">
+        <div id="board-stage" class="board-stage" aria-label="Interactive 2027 vision board canvas">
+          <!-- Cards rendered by app.js -->
+        </div>
+      </div>
+    </main>
+
+    <!-- Themes & Scenes Checklist -->
+    <section class="checklist-section" aria-labelledby="checklist-heading">
+      <div class="checklist-header">
+        <div>
+          <p class="eyebrow small">THEMES &amp; SCENES</p>
+          <h2 id="checklist-heading">What 2027 holds</h2>
+        </div>
+        <div class="checklist-stats">
+          <span id="checklist-count">5 themes</span>
+          <button type="button" id="flip-all-btn" class="text-link-btn">Flip all cards</button>
+        </div>
+      </div>
+      <ul id="theme-checklist" class="theme-checklist">
+        <!-- Rendered by app.js -->
+      </ul>
+    </section>
+
+    <!-- Quiet Footer -->
+    <footer class="site-footer">
+      <p>Made to feel like yours — edits, card positions, and checked themes save automatically in your browser.</p>
+      <button type="button" id="restore-defaults-btn" class="text-link-btn subtle">Restore starter board</button>
+    </footer>
+  </div>
+
+  <!-- Add / Edit Piece Modal -->
+  <div id="piece-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">Edit print</h3>
+        <button type="button" id="modal-close-btn" class="icon-close" aria-label="Close modal">×</button>
+      </div>
+
+      <form id="piece-form" class="piece-form">
+        <input type="hidden" id="field-id" />
+
+        <div class="form-row-split">
+          <label class="field">
+            <span>Theme</span>
+            <input type="text" id="field-theme" maxlength="32" placeholder="e.g., Career" required />
+          </label>
+          <label class="field">
+            <span>Card type</span>
+            <select id="field-type">
+              <option value="photo">Photo print</option>
+              <option value="note">Handwritten note</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Caption on print</span>
+          <input type="text" id="field-caption" maxlength="68" placeholder="A short line in your own words" required />
+        </label>
+
+        <label class="field">
+          <span>By the end of 2027 (scene on back)</span>
+          <textarea id="field-scene" rows="3" maxlength="260" placeholder="Picture the exact moment you want to be standing in." required></textarea>
+        </label>
+
+        <label class="field">
+          <span>One small step for January</span>
+          <input type="text" id="field-step" maxlength="160" placeholder="A tiny, doable first step to begin." />
+        </label>
+
+        <div id="photo-upload-group" class="field">
+          <span>Photo (optional — upload your own screenshot or photo)</span>
+          <div class="upload-row">
+            <label class="upload-trigger">
+              <input type="file" id="field-photo" accept="image/*" hidden />
+              <span>Choose image…</span>
+            </label>
+            <span id="upload-filename" class="upload-filename">Keeping current photo</span>
+          </div>
+          <div id="photo-preview-wrap" class="photo-preview-wrap" hidden>
+            <img id="photo-preview" alt="Selected print preview" />
+          </div>
+        </div>
+
+        <div id="note-color-group" class="field" hidden>
+          <span>Note paper tone</span>
+          <div class="note-swatches" role="group" aria-label="Note paper color">
+            <button type="button" class="note-swatch is-active" data-color="#f2e4d8" style="background:#f2e4d8" aria-label="Warm peach"></button>
+            <button type="button" class="note-swatch" data-color="#e3e8df" style="background:#e3e8df" aria-label="Soft sage"></button>
+            <button type="button" class="note-swatch" data-color="#ebe6dc" style="background:#ebe6dc" aria-label="Oat linen"></button>
+            <button type="button" class="note-swatch" data-color="#f3dfe0" style="background:#f3dfe0" aria-label="Dusty blush"></button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="delete-card-btn" class="btn-danger" hidden>Remove print</button>
+          <div class="modal-actions-right">
+            <button type="button" id="modal-cancel-btn" class="btn-ghost">Cancel</button>
+            <button type="submit" class="btn-solid">Save print</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+

@@ -2,6 +2,9 @@
 
 A complete, interactive **2027 Vision Board** website crafted for the Handshake project brief: sunlit, warm, tactile, customizable, and exportable in every requested format.
 
+- **Live Deployed URL:** https://kalavakuri-gopika.github.io/2027-vision-board/
+- **GitHub Repository:** https://github.com/Kalavakuri-gopika/2027-vision-board
+
 ## Files in This Project
 
 - `index.html` — Page structure, editable `2027` masthead, floating toolbar, board canvas, checklist, modal, and export menu.

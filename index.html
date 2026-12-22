@@ -140,6 +140,10 @@
               <span class="item-title">Copy Social Caption</span>
               <span class="item-meta">Short post note for sharing</span>
             </button>
+            <button type="button" class="popover-item" data-export="share" role="menuitem">
+              <span class="item-title">Share Board Link</span>
+              <span class="item-meta">Copy link or open device share sheet</span>
+            </button>
           </div>
         </div>
       </div>
@@ -173,6 +177,86 @@
       <ul id="theme-checklist" class="theme-checklist">
         <!-- Rendered by app.js -->
       </ul>
+
+      <!-- Free ChatGPT Image Budget Bar -->
+      <div class="budget-bar" aria-live="polite">
+        <div class="budget-bar-top">
+          <div class="budget-summary">
+            <span class="budget-label">Image sources</span>
+            <span id="budget-breakdown" class="budget-breakdown"></span>
+          </div>
+          <span id="chatgpt-limit-pill" class="limit-pill"></span>
+        </div>
+        <div id="budget-meter" class="budget-meter" aria-hidden="true"></div>
+        <p class="budget-tip">
+          Free ChatGPT accounts only generate a few images before hitting a limit. Lean on your own photos, screenshots, and free-to-use sites like
+          <a href="https://unsplash.com/?utm_source=handshake" target="_blank" rel="noopener noreferrer">Unsplash</a>
+          or
+          <a href="https://www.pexels.com/?utm_source=handshake" target="_blank" rel="noopener noreferrer">Pexels</a>
+          — generate only the scenes you can’t find any other way.
+        </p>
+      </div>
+    </section>
+
+    <!-- Build Workflow & Live ChatGPT Prompt Guide -->
+    <section class="workflow-section" aria-labelledby="workflow-heading">
+      <div class="workflow-head">
+        <div>
+          <p class="eyebrow small">HOW THIS BOARD COMES TOGETHER</p>
+          <h2 id="workflow-heading">Build &amp; refine with Free ChatGPT</h2>
+        </div>
+        <span class="workflow-note">Prompts update automatically from your live board</span>
+      </div>
+
+      <ol class="workflow-steps">
+        <li class="workflow-step">
+          <span class="step-num">01</span>
+          <div>
+            <strong>Pick themes &amp; scenes</strong>
+            <p>Choose 4–6 areas of 2027 and write one moment you want to be standing in by year’s end.</p>
+          </div>
+        </li>
+        <li class="workflow-step">
+          <span class="step-num">02</span>
+          <div>
+            <strong>Gather images first</strong>
+            <p>Start with your own photos, screenshots, and free images online. Reserve ChatGPT for 1–3 missing scenes.</p>
+          </div>
+        </li>
+        <li class="workflow-step">
+          <span class="step-num">03</span>
+          <div>
+            <strong>Build in ChatGPT</strong>
+            <p>Paste the prompt below with your images, wording, format, and color mood to create or customize the board.</p>
+          </div>
+        </li>
+        <li class="workflow-step">
+          <span class="step-num">04</span>
+          <div>
+            <strong>Refine, save &amp; share</strong>
+            <p>Ask for one edit at a time, then export a 4:5 post, phone wallpaper, LinkedIn banner, or offline HTML file.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="prompt-studio">
+        <div class="prompt-tabs" role="tablist" aria-label="ChatGPT prompt templates">
+          <button type="button" class="prompt-tab is-active" data-prompt-tab="build" role="tab" aria-selected="true">Build Board</button>
+          <button type="button" class="prompt-tab" data-prompt-tab="missing" role="tab" aria-selected="false">Missing Scene Image</button>
+          <button type="button" class="prompt-tab" data-prompt-tab="brainstorm" role="tab" aria-selected="false">Brainstorm Themes</button>
+        </div>
+        <div class="prompt-box">
+          <pre id="chatgpt-prompt-output" class="prompt-text"></pre>
+          <div class="prompt-box-foot">
+            <span id="prompt-helper-note" class="prompt-helper-note"></span>
+            <button type="button" id="copy-prompt-btn" class="btn-solid compact">Copy prompt</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="privacy-note">
+        <strong>Before you share publicly:</strong> double-check your photos and leave out other people’s faces, home addresses, or personal details you wouldn’t want public.
+      </p>
     </section>
 
     <!-- Quiet Footer -->
@@ -208,6 +292,20 @@
         </div>
 
         <label class="field">
+          <span>Image source (helps track free ChatGPT limits)</span>
+          <select id="field-source">
+            <option value="online">Free online (Unsplash / Pexels)</option>
+            <option value="own">My own photo</option>
+            <option value="screenshot">Screenshot</option>
+            <option value="chatgpt">Generated in ChatGPT (counts toward free limit)</option>
+            <option value="needed">Still needs an image</option>
+          </select>
+        </label>
+        <p id="source-limit-warning" class="source-warning" hidden>
+          Heads up: free ChatGPT accounts hit their image limit after just a few generations. Consider swapping one scene to your own photo, a screenshot, or Unsplash/Pexels.
+        </p>
+
+        <label class="field">
           <span>Caption on print</span>
           <input type="text" id="field-caption" maxlength="68" placeholder="A short line in your own words" required />
         </label>
@@ -223,7 +321,7 @@
         </label>
 
         <div id="photo-upload-group" class="field">
-          <span>Photo (optional — upload your own screenshot or photo)</span>
+          <span>Photo (optional — upload your own photo or screenshot, or grab one from <a href="https://unsplash.com/?utm_source=handshake" target="_blank" rel="noopener noreferrer" class="inline-link">Unsplash</a> / <a href="https://www.pexels.com/?utm_source=handshake" target="_blank" rel="noopener noreferrer" class="inline-link">Pexels</a>)</span>
           <div class="upload-row">
             <label class="upload-trigger">
               <input type="file" id="field-photo" accept="image/*" hidden />

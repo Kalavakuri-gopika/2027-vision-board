@@ -43,10 +43,21 @@
     },
   };
 
+  const FREE_CHATGPT_LIMIT = 3;
+
+  const IMAGE_SOURCES = {
+    online: { label: "Free online", longLabel: "Free online (Unsplash / Pexels)", segClass: "seg-online" },
+    own: { label: "My photo", longLabel: "My own photo", segClass: "seg-own" },
+    screenshot: { label: "Screenshot", longLabel: "Screenshot", segClass: "seg-screenshot" },
+    chatgpt: { label: "ChatGPT", longLabel: "Generated in ChatGPT", segClass: "seg-chatgpt" },
+    needed: { label: "Needs image", longLabel: "Still needs an image", segClass: "seg-needed" },
+  };
+
   const DEFAULT_CARDS = [
     {
       id: "career",
       type: "photo",
+      source: "online",
       theme: "Career",
       caption: "First design desk, day one.",
       scene: "Morning light across my oak desk, sketchbook open beside the laptop on my first day doing work I am proud to sign.",
@@ -65,6 +76,7 @@
     {
       id: "health",
       type: "photo",
+      source: "online",
       theme: "Health & Energy",
       caption: "Quiet miles before the city wakes.",
       scene: "Finishing a steady morning run through sunlit trees, feeling calm, strong, and fully awake before the day starts.",
@@ -83,6 +95,7 @@
     {
       id: "craft",
       type: "photo",
+      source: "online",
       theme: "Learning & Craft",
       caption: "Slow hours making things by hand.",
       scene: "Headphones on, warm tea at my elbow, stacks of linen books nearby, and pages filling with sketches that feel unmistakably mine.",
@@ -101,6 +114,7 @@
     {
       id: "travel",
       type: "photo",
+      source: "chatgpt",
       theme: "Travel",
       caption: "Windows down along the coast.",
       scene: "One canvas bag tossed in the trunk, parked above a winding ocean highway on the road trip we finally stopped putting off.",
@@ -119,6 +133,7 @@
     {
       id: "dinner",
       type: "photo",
+      source: "chatgpt",
       theme: "Friendship & Home",
       caption: "First dinner around our table.",
       scene: "String lights glowing at dusk, candles lit, sourdough sliced, and my favorite people squeezed around the table for the first dinner I host.",
@@ -151,6 +166,7 @@
   let pendingUploadDataUrl = null;
   let pendingNoteColor = "#f2e4d8";
   let editingCardId = null;
+  let activePromptTab = "build";
 
   // DOM Elements
   const titleEl = document.getElementById("board-title");
@@ -180,6 +196,8 @@
   const fieldId = document.getElementById("field-id");
   const fieldTheme = document.getElementById("field-theme");
   const fieldType = document.getElementById("field-type");
+  const fieldSource = document.getElementById("field-source");
+  const sourceLimitWarning = document.getElementById("source-limit-warning");
   const fieldCaption = document.getElementById("field-caption");
   const fieldScene = document.getElementById("field-scene");
   const fieldStep = document.getElementById("field-step");
@@ -189,6 +207,14 @@
   const uploadFilename = document.getElementById("upload-filename");
   const photoPreviewWrap = document.getElementById("photo-preview-wrap");
   const photoPreview = document.getElementById("photo-preview");
+
+  // Budget & Prompt Studio Elements
+  const budgetBreakdownEl = document.getElementById("budget-breakdown");
+  const chatgptLimitPillEl = document.getElementById("chatgpt-limit-pill");
+  const budgetMeterEl = document.getElementById("budget-meter");
+  const promptOutputEl = document.getElementById("chatgpt-prompt-output");
+  const promptHelperEl = document.getElementById("prompt-helper-note");
+  const copyPromptBtn = document.getElementById("copy-prompt-btn");
 
   /* ------------------------------------------------------------------------
      State Persistence
@@ -208,9 +234,17 @@
       if (!parsed || !Array.isArray(parsed.cards) || parsed.cards.length === 0) {
         return deepClone(DEFAULT_STATE);
       }
+      const mergedCards = parsed.cards.map((c) => {
+        const def = DEFAULT_CARDS.find((d) => d.id === c.id);
+        return {
+          ...c,
+          source: c.source && IMAGE_SOURCES[c.source] ? c.source : def?.source || "online",
+        };
+      });
       return {
         ...deepClone(DEFAULT_STATE),
         ...parsed,
+        cards: mergedCards,
       };
     } catch {
       return deepClone(DEFAULT_STATE);
@@ -391,6 +425,9 @@
             <div style="margin-top:0.85rem;">
               <p class="back-scene-title">By the end of 2027</p>
               <p class="back-scene">${escapeHtml(card.scene)}</p>
+              <div class="back-source-row">
+                <span class="source-pill source-${escapeHtml(card.source || "online")}">${escapeHtml((IMAGE_SOURCES[card.source] || IMAGE_SOURCES.online).label)}</span>
+              </div>
             </div>
           </div>
 
@@ -429,11 +466,16 @@
     state.cards.forEach((card) => {
       const li = document.createElement("li");
       li.className = `check-row${card.checked ? " is-checked" : ""}`;
+      const srcKey = card.source && IMAGE_SOURCES[card.source] ? card.source : "online";
+      const srcMeta = IMAGE_SOURCES[srcKey];
       li.innerHTML = `
         <input type="checkbox" class="check-box" ${card.checked ? "checked" : ""} aria-label="Mark ${escapeHtml(card.theme)} as checked" />
         <div class="check-content">
           <p class="check-line"><span class="check-theme">${escapeHtml(card.theme)}:</span> ${escapeHtml(card.scene)}</p>
-          ${card.step ? `<p class="check-step">January step — ${escapeHtml(card.step)}</p>` : ""}
+          <div class="check-meta-row">
+            <span class="source-pill source-${escapeHtml(srcKey)}">${escapeHtml(srcMeta.label)}</span>
+            ${card.step ? `<span class="check-step">January step — ${escapeHtml(card.step)}</span>` : ""}
+          </div>
         </div>
         <button type="button" class="check-focus-btn">Peek</button>
       `;
@@ -461,10 +503,108 @@
     });
   }
 
+  function renderBudgetBar() {
+    if (!budgetBreakdownEl || !chatgptLimitPillEl || !budgetMeterEl) return;
+    const counts = { online: 0, own: 0, screenshot: 0, chatgpt: 0, needed: 0 };
+    state.cards.forEach((c) => {
+      const k = c.source && IMAGE_SOURCES[c.source] ? c.source : "online";
+      counts[k] += 1;
+    });
+
+    const parts = [];
+    Object.keys(IMAGE_SOURCES).forEach((k) => {
+      if (counts[k] > 0) parts.push(`${counts[k]} ${IMAGE_SOURCES[k].label}`);
+    });
+    budgetBreakdownEl.textContent = parts.join(" · ") || "No prints yet";
+
+    const used = counts.chatgpt;
+    chatgptLimitPillEl.classList.remove("is-near", "is-over");
+    if (used > FREE_CHATGPT_LIMIT) {
+      chatgptLimitPillEl.classList.add("is-over");
+      chatgptLimitPillEl.textContent = `ChatGPT images: ${used} / ${FREE_CHATGPT_LIMIT} (over free limit)`;
+    } else if (used === FREE_CHATGPT_LIMIT) {
+      chatgptLimitPillEl.classList.add("is-near");
+      chatgptLimitPillEl.textContent = `ChatGPT images: ${used} / ${FREE_CHATGPT_LIMIT} (at free limit)`;
+    } else {
+      chatgptLimitPillEl.textContent = `ChatGPT images: ${used} / ${FREE_CHATGPT_LIMIT} free budget`;
+    }
+
+    const total = Math.max(1, state.cards.length);
+    budgetMeterEl.innerHTML = Object.keys(IMAGE_SOURCES)
+      .filter((k) => counts[k] > 0)
+      .map(
+        (k) =>
+          `<span class="meter-seg ${IMAGE_SOURCES[k].segClass}" style="width:${(counts[k] / total) * 100}%" title="${counts[k]} ${IMAGE_SOURCES[k].longLabel}"></span>`
+      )
+      .join("");
+  }
+
+  function buildPromptContent(tab) {
+    const paletteMeta = PALETTES[state.palette] || PALETTES.sunlit;
+    const formatText =
+      state.view === "board"
+        ? "A single-page interactive website where I can drag Polaroid prints around, flip them to reveal the scene and January step, and export PNGs."
+        : "A clean editorial photo grid collage website with gentle spacing and easy-to-read captions.";
+
+    const wordingLines =
+      state.captionMode === "none"
+        ? `Use "${state.title || "2027"}" as the title. Keep it image-only with no extra slogans or captions.`
+        : `Use "${state.title || "2027"}" as the title. ${state.cards
+            .map((c) => `For ${c.theme}: "${c.caption}"`)
+            .join(" ")} Use my wording exactly and skip any extra slogans.`;
+
+    if (tab === "brainstorm") {
+      return {
+        text: `Help me brainstorm ideas for my ${state.title || "2027"} vision board. Start by asking me one question about what I'm hoping for this year. Ask one question at a time and wait for my answer. Use what I share to help me find about five themes I care about. If I feel good about fewer or want to add another, go with that. Once I'm happy with my themes, suggest one moment for each that I could picture myself in by the end of ${state.title || "2027"}. Show me the ideas as a checklist, with one theme and one scene per line. Then ask which scenes I want to keep, change, or throw out. Start with your first question.`,
+        note: "Best when starting fresh or swapping one of your themes.",
+      };
+    }
+
+    if (tab === "missing") {
+      const targetCards = state.cards.filter((c) => c.source === "needed" || c.source === "chatgpt");
+      const pick = targetCards[0] || state.cards[0];
+      const countNote = targetCards.length
+        ? `${targetCards.length} scene(s) marked for ChatGPT or still needing an image.`
+        : "All scenes already have images — showing your first scene as a template.";
+      return {
+        text: pick
+          ? `Create one image for my ${state.title || "2027"} vision board — ${pick.theme}. Scene: ${pick.scene}. Look & mood: ${paletteMeta.name}, warm natural light, calm editorial film photography aesthetic. Please generate this image with NO text, letters, logos, or watermarks on it so I can add my own words later.`
+          : `Add a theme and scene first to generate an image prompt.`,
+        note: `${countNote} Keeps you within free ChatGPT image limits.`,
+      };
+    }
+
+    const hopes = state.cards
+      .map(
+        (c) =>
+          `- ${c.theme}: ${c.scene} (image source: ${(IMAGE_SOURCES[c.source] || IMAGE_SOURCES.online).label})`
+      )
+      .join("\n");
+
+    return {
+      text: `Create my ${state.title || "2027"} vision board. Use the images I've uploaded or chosen in this chat. Only generate an image for any scene marked "Needs image" — free accounts have image limits, so reuse my photos, screenshots, and free online images for the rest.\nFormat: ${formatText}\nWhat I'm hoping for:\n${hopes}\nMy personal style: ${paletteMeta.name} mood, warm paper backdrop, Polaroid frames with subtle shadows, clean typography, and breathing room.\nWords on my board: ${wordingLines}\nWhere I'll use it: Browser on my laptop and phone, plus downloadable 4:5 portrait for Instagram/LinkedIn and phone wallpaper.\nMake sure everything is easy to see and any words are easy to read on that screen. Build it as a single page I can open in my browser.`,
+      note: "Synced live with your current title, themes, sources, palette, and view.",
+    };
+  }
+
+  function renderPromptStudio() {
+    if (!promptOutputEl || !promptHelperEl) return;
+    const { text, note } = buildPromptContent(activePromptTab);
+    promptOutputEl.textContent = text;
+    promptHelperEl.textContent = note;
+    document.querySelectorAll(".prompt-tab").forEach((t) => {
+      const active = t.dataset.promptTab === activePromptTab;
+      t.classList.toggle("is-active", active);
+      t.setAttribute("aria-selected", String(active));
+    });
+  }
+
   function renderAll() {
     applyChrome();
     renderBoard();
     renderChecklist();
+    renderBudgetBar();
+    renderPromptStudio();
   }
 
   /* ------------------------------------------------------------------------
@@ -597,6 +737,15 @@
     noteColorGroup.hidden = !isNote;
   }
 
+  function updateSourceLimitWarning() {
+    if (!sourceLimitWarning || !fieldSource) return;
+    const otherChatgpt = state.cards.filter(
+      (c) => c.source === "chatgpt" && c.id !== editingCardId
+    ).length;
+    const projected = otherChatgpt + (fieldSource.value === "chatgpt" ? 1 : 0);
+    sourceLimitWarning.hidden = !(fieldSource.value === "chatgpt" && projected > FREE_CHATGPT_LIMIT);
+  }
+
   function openAddModal() {
     editingCardId = null;
     pendingUploadDataUrl = null;
@@ -605,6 +754,7 @@
     fieldId.value = "";
     fieldTheme.value = "";
     fieldType.value = "photo";
+    fieldSource.value = "own";
     fieldCaption.value = "";
     fieldScene.value = "";
     fieldStep.value = "";
@@ -613,6 +763,7 @@
     photoPreviewWrap.hidden = true;
     deleteCardBtn.hidden = true;
     syncModalTypeFields();
+    updateSourceLimitWarning();
     setNoteSwatch(pendingNoteColor);
     modalEl.hidden = false;
     setTimeout(() => fieldTheme.focus(), 40);
@@ -626,6 +777,7 @@
     fieldId.value = card.id;
     fieldTheme.value = card.theme;
     fieldType.value = card.type || "photo";
+    fieldSource.value = card.source && IMAGE_SOURCES[card.source] ? card.source : "online";
     fieldCaption.value = card.caption;
     fieldScene.value = card.scene;
     fieldStep.value = card.step || "";
@@ -639,6 +791,7 @@
     }
     deleteCardBtn.hidden = state.cards.length <= 1;
     syncModalTypeFields();
+    updateSourceLimitWarning();
     setNoteSwatch(pendingNoteColor);
     modalEl.hidden = false;
     setTimeout(() => fieldCaption.focus(), 40);
@@ -1105,17 +1258,39 @@
     }
   }
 
+  async function shareBoardLink() {
+    const shareUrl = window.location.href;
+    const shareTitle = `${state.title || "2027"} Vision Board`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: shareTitle, text: state.subtitle, url: shareUrl });
+        showToast("Thanks for sharing your vision board!");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("Board link copied to clipboard!");
+    } catch {
+      prompt("Copy your vision board link:", shareUrl);
+    }
+  }
+
   /* ------------------------------------------------------------------------
      Wire Events
      ------------------------------------------------------------------------ */
   titleEl.addEventListener("input", () => {
     state.title = titleEl.textContent.trim() || "2027";
     saveState();
+    renderPromptStudio();
   });
 
   subtitleEl.addEventListener("input", () => {
     state.subtitle = subtitleEl.textContent.trim();
     saveState();
+    renderPromptStudio();
   });
 
   document.querySelectorAll(".seg-btn").forEach((btn) => {
@@ -1124,6 +1299,7 @@
       saveState();
       applyChrome();
       syncBoardScale();
+      renderPromptStudio();
     });
   });
 
@@ -1132,6 +1308,7 @@
       state.palette = dot.dataset.palette;
       saveState();
       applyChrome();
+      renderPromptStudio();
     });
   });
 
@@ -1141,6 +1318,25 @@
     state.captionMode = next;
     saveState();
     applyChrome();
+    renderPromptStudio();
+  });
+
+  document.querySelectorAll(".prompt-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      activePromptTab = tab.dataset.promptTab;
+      renderPromptStudio();
+    });
+  });
+
+  copyPromptBtn?.addEventListener("click", async () => {
+    const text = promptOutputEl?.textContent || "";
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("ChatGPT prompt copied!");
+    } catch {
+      prompt("Copy this prompt into ChatGPT:", text);
+    }
   });
 
   resetLayoutBtn.addEventListener("click", () => {
@@ -1202,6 +1398,7 @@
       exportBtn.setAttribute("aria-expanded", "false");
       if (mode === "html") exportSingleHtml();
       else if (mode === "caption") copySocialCaption();
+      else if (mode === "share") shareBoardLink();
       else exportCanvasFormat(mode);
     });
   });
@@ -1223,6 +1420,7 @@
   });
 
   fieldType.addEventListener("change", syncModalTypeFields);
+  fieldSource.addEventListener("change", updateSourceLimitWarning);
 
   document.querySelectorAll(".note-swatch").forEach((sw) => {
     sw.addEventListener("click", () => setNoteSwatch(sw.dataset.color));
@@ -1257,6 +1455,7 @@
     const caption = fieldCaption.value.trim();
     const scene = fieldScene.value.trim();
     const step = fieldStep.value.trim();
+    const source = IMAGE_SOURCES[fieldSource.value] ? fieldSource.value : "online";
     let type = fieldType.value;
 
     if (!theme || !caption || !scene) return;
@@ -1268,6 +1467,7 @@
       card.caption = caption;
       card.scene = scene;
       card.step = step;
+      card.source = source;
       card.type = type === "photo" && !card.image && !pendingUploadDataUrl ? "note" : type;
       card.noteColor = pendingNoteColor;
       if (pendingUploadDataUrl) {
@@ -1284,6 +1484,7 @@
       const newCard = {
         id: `custom-${Date.now()}`,
         type,
+        source,
         theme,
         caption,
         scene,
